@@ -22,6 +22,8 @@
   const sendButton = $('sendButton');
   const escalationBanner = $('escalationBanner');
   const menuPopover = $('menuPopover');
+  const quickQuestions = $('quickQuestions');
+  const viewer = $('imageViewer');
 
   let sessionId = readStorage(STORAGE_SESSION) || '';
   let messages = loadJSON(STORAGE_MESSAGES, []);
@@ -124,7 +126,8 @@
     historyEmpty.classList.toggle('hidden', items.length > 0);
 
     items.forEach((conv) => {
-      const card = document.createElement('div');
+      const card = document.createElement('button');
+      card.type = 'button';
       card.className = 'conversation-card';
       card.innerHTML = `
         <img class="avatar" src="./10alytics-logo.webp" alt="10Alytics" />
@@ -143,7 +146,12 @@
   function renderMessages() {
     messagesEl.innerHTML = '';
     messages.forEach((msg) => appendMessageNode(msg));
+    updateQuickQuestions();
     scrollToBottom();
+  }
+
+  function updateQuickQuestions() {
+    quickQuestions.classList.toggle('hidden', sending || messages.some(m => m.role === 'user'));
   }
 
   function appendMessageNode(msg) {
@@ -171,6 +179,17 @@
       const img = document.createElement('img'); img.className = 'message-image';
       img.src = item.url; img.alt = item.alt; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
       link.appendChild(img); figure.appendChild(link);
+      link.addEventListener('click', event => {
+        if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        $('viewerImage').src = item.url;
+        $('viewerImage').alt = item.alt;
+        $('viewerLink').href = item.url;
+        viewer.showModal();
+      });
+      img.addEventListener('load', () => {
+        if (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < img.clientHeight + 90) scrollToBottom();
+      });
       const caption = document.createElement('figcaption');
       caption.textContent = item.step || item.alt; figure.appendChild(caption);
       img.addEventListener('error', () => { img.hidden = true; link.textContent = 'Open support screenshot'; });
@@ -182,16 +201,29 @@
       link.href = source; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'View official support article';
       bubble.appendChild(link);
     }
+    if (msg.retryText && msg === messages[messages.length - 1]) {
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.className = 'retry-btn'; retry.textContent = 'Retry message';
+      retry.addEventListener('click', () => {
+        if (sending || msg !== messages[messages.length - 1]) return;
+        messages.pop();
+        renderMessages(); saveState();
+        submitText(msg.retryText, true);
+      });
+      bubble.appendChild(retry);
+    }
     const time = document.createElement('span'); time.className = 'message-time'; time.textContent = msg.time || ''; bubble.appendChild(time);
 
     row.appendChild(bubble);
     messagesEl.appendChild(row);
   }
 
-  function addMessage(role, text, image = '', imageAlt = '', images = [], sourceUrl = '') {
-    const msg = { role, text, image, imageAlt, images, sourceUrl, time: formatTime(), createdAt: Date.now() };
+  function addMessage(role, text, image = '', imageAlt = '', images = [], sourceUrl = '', retryText = '') {
+    const msg = { role, text, image, imageAlt, images, sourceUrl, retryText, time: formatTime(), createdAt: Date.now() };
     messages.push(msg);
+    messagesEl.querySelectorAll('.retry-btn').forEach(btn => btn.remove());
     appendMessageNode(msg);
+    updateQuickQuestions();
     updateConversationPreview(text, role);
     saveState();
     scrollToBottom();
@@ -241,7 +273,7 @@
     showChat();
     renderMessages();
     addMessage('assistant', welcomeMessage);
-    setTimeout(() => input.focus(), 120);
+    if (!window.matchMedia('(max-width: 520px)').matches) setTimeout(() => input.focus(), 120);
   }
 
   function showHistory() {
@@ -262,6 +294,10 @@
     escalationBanner.classList.toggle('hidden', !referred);
     input.disabled = sending;
     sendButton.disabled = sending;
+    updateQuickQuestions();
+    $('backButton').disabled = sending;
+    $('menuNewConversation').disabled = sending;
+    $('menuClearHistory').disabled = sending;
     input.placeholder = 'Type your message...';
   }
 
@@ -269,7 +305,7 @@
     sending = value;
     typingRow.classList.toggle('hidden', !value);
     applyStatus();
-    if (!value) input.focus();
+    if (!value && !window.matchMedia('(max-width: 520px)').matches) input.focus();
     scrollToBottom();
   }
 
@@ -300,6 +336,11 @@
     };
   }
 
+  function publicPageUrl() {
+    try { const url = new URL(window.parent !== window ? document.referrer : window.location.href); return url.origin + url.pathname; }
+    catch (_) { return ''; }
+  }
+
   async function sendToApi(text) {
     if (!apiUrl) {
       // Development/demo mode: keeps the widget fully usable before the n8n URL is inserted.
@@ -323,7 +364,7 @@
         message: text,
         chatInput: text,
         channel: 'web_widget',
-        pageUrl: window.parent !== window ? document.referrer : window.location.href,
+        pageUrl: publicPageUrl(),
         timestamp: new Date().toISOString()
       })
     });
@@ -347,11 +388,15 @@
     if (sending) return;
     const text = input.value.trim();
     if (!text) return;
+    submitText(text);
+  }
 
+  async function submitText(text, retry = false) {
+    if (sending || !text) return;
     if (!sessionId) sessionId = newSessionId();
     input.value = '';
     autosize();
-    addMessage('user', text);
+    if (!retry) addMessage('user', text);
     setSending(true);
 
     try {
@@ -361,7 +406,7 @@
       addMessage('assistant', result.message, '', '', result.images || [], result.sourceUrl || '');
       updateCurrentConversationStatus();
     } catch (error) {
-      addMessage('assistant', 'I couldn’t connect to support just now. Please try again in a moment.');
+      addMessage('assistant', 'I couldn’t connect to support just now. You can retry your message or email help@10alytics.io.', '', '', [], '', text);
       console.error('[10Alytics Support Widget]', error);
     } finally {
       setSending(false);
@@ -380,6 +425,7 @@
 
   function clearHistory() {
     if (sending) return;
+    if (!window.confirm('Clear conversation history on this device?')) return;
     sessionId = '';
     messages = [];
     conversations = [];
@@ -387,7 +433,7 @@
     try {
       [STORAGE_SESSION, STORAGE_MESSAGES, STORAGE_CONVERSATIONS].forEach(key => localStorage.removeItem(key));
     } catch (_) {}
-    menuPopover.classList.add('hidden');
+    setMenu(false);
     showHistory();
   }
 
@@ -396,21 +442,33 @@
   composer.addEventListener('submit', handleSubmit);
   input.addEventListener('input', autosize);
   input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       composer.requestSubmit();
     }
   });
 
-  $('menuButton').addEventListener('click', () => menuPopover.classList.toggle('hidden'));
+  function setMenu(open) {
+    menuPopover.classList.toggle('hidden', !open);
+    $('menuButton').setAttribute('aria-expanded', String(open));
+  }
+  $('menuButton').addEventListener('click', () => setMenu(menuPopover.classList.contains('hidden')));
+  quickQuestions.addEventListener('click', event => {
+    const button = event.target.closest('button[data-question]');
+    if (button) submitText(button.dataset.question);
+  });
+  $('closeViewer').addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+  viewer.addEventListener('close', () => $('viewerImage').removeAttribute('src'));
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') setMenu(false); });
   $('menuNewConversation').addEventListener('click', () => {
-    menuPopover.classList.add('hidden');
+    setMenu(false);
     startNewConversation();
   });
   $('menuClearHistory').addEventListener('click', clearHistory);
   document.addEventListener('click', (event) => {
-    if (!menuPopover.contains(event.target) && event.target !== $('menuButton')) {
-      menuPopover.classList.add('hidden');
+    if (!menuPopover.contains(event.target) && !$('menuButton').contains(event.target)) {
+      setMenu(false);
     }
   });
 
@@ -424,7 +482,8 @@
   document.documentElement.style.setProperty('--orange', ORANGE);
   renderHistory();
   if (sessionId && messages.length) {
-    showHistory();
+    showChat();
+    renderMessages();
   } else {
     showHistory();
   }

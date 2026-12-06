@@ -16,10 +16,10 @@
         <img class="brand-logo" src="./10alytics-logo.webp" alt="10Alytics" />
         <div>
           <div class="brand-title">10Alytics Support</div>
-          <div class="brand-status"><span class="status-dot"></span>Online</div>
+          <div class="brand-status"><span class="status-dot"></span>AI Support Assistant</div>
         </div>
       </div>
-      <button class="icon-btn" id="menuButton" aria-label="More options" title="More options"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+      <button class="icon-btn" id="menuButton" aria-expanded="false" aria-controls="menuPopover" aria-label="More options" title="More options"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
     </header>
 
     <section class="screen history-screen" id="historyScreen">
@@ -50,7 +50,14 @@
         </div>
       </div>
 
-      <div class="messages" id="messages" aria-live="polite"></div>
+      <div class="messages" id="messages" role="log" aria-live="polite"></div>
+      <div class="quick-questions hidden" id="quickQuestions" aria-label="Suggested questions">
+        <span>Popular questions</span>
+        <button type="button" data-question="How do I reset my password?">Reset my password</button>
+        <button type="button" data-question="How do I change my registered email?">Change my email</button>
+        <button type="button" data-question="How do I change my class time?">Change my class time</button>
+        <button type="button" data-question="How much do I still owe?">Check my balance</button>
+      </div>
 
       <div class="typing-row hidden" id="typingRow" aria-live="polite">
         <img class="typing-avatar" src="./10alytics-logo.webp" alt="" />
@@ -60,7 +67,7 @@
       </div>
 
       <div class="escalation-banner hidden" id="escalationBanner">
-        Need further assistance? Contact help@10alytics.io.
+        Need further assistance? <a href="mailto:help@10alytics.io">Email our support team</a>.
       </div>
 
       <form class="composer" id="composer">
@@ -73,6 +80,10 @@
       <button id="menuNewConversation">Start new conversation</button>
       <button id="menuClearHistory">Clear local history</button>
     </div>
+    <dialog id="imageViewer" class="image-viewer" aria-label="Support screenshot">
+      <div class="viewer-toolbar"><a id="viewerLink" target="_blank" rel="noopener noreferrer">Open full image</a><button id="closeViewer" type="button" aria-label="Close screenshot">×</button></div>
+      <img id="viewerImage" alt="" />
+    </dialog>
   </main>
 
   <script src="./widget.js"></script>

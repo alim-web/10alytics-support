@@ -1,14 +1,14 @@
-# 10Alytics Support Widget — V3
+# 10Alytics Support Widget — V3.1
 
 Static frontend, no build or dependencies required. Preserve the existing Vercel production deployment while testing this package on a GitHub branch (for example `supportbot-v3`).
 
 ## Deploy and test
 1. Activate/publish Supportbot V3 on the public n8n instance. A local Postman test does not establish that the Railway deployment has V3 installed.
 2. Replace the existing frontend files on the test branch with the files in this package. Ensure the main page is named `index.html`. The package references `10alytics-logo.webp` throughout.
-3. Open the Vercel preview deployment's `/demo.html`. Its endpoint is configured as `https://primary-production-2d1ace.up.railway.app/webhook/support-chat-v3`, inferred from the original V2 host. Change it if V3 is hosted elsewhere.
+3. Open the Vercel preview deployment's `/demo.html`. Its endpoint is configured as `https://myspace.aiagencylondon.com/webhook/support-chat-v3`, preserved from the uploaded frontend. Change it if V3 is hosted elsewhere.
 4. If embedding on a separate website, update the host page's `window.TenAlyticsSupportConfig.apiUrl` or script `data-api-url` to the actual public V3 production webhook, and point `widgetUrl` at the preview frontend's `index.html` for testing. The loader intentionally honors the supplied configuration rather than silently overriding V2 integrations.
 5. Allow the Vercel widget origin in the n8n webhook/proxy CORS configuration. Verify OPTIONS/preflight and POST work in the browser. Do not put API secrets in the static frontend.
-6. Test greetings, email change (six distinct images), reset link inbox, clarification followed by `I want to change it`, old-email access follow-up, support referral, HTTP/network failures, reopening separate conversations and mobile layout.
+6. Test greetings, email change (relevant images), reset link inbox, clarification followed by `I want to change it`, old-email access follow-up, support referral, HTTP/network failures, reopening separate conversations and mobile layout.
 7. After acceptance, merge the test branch and update the live embed config to V3. Keep V2 available for rollback.
 
 Example embed (replace the frontend host):
@@ -16,7 +16,7 @@ Example embed (replace the frontend host):
 <script>
 window.TenAlyticsSupportConfig = {
   widgetUrl: 'https://YOUR-VERCEL-PROJECT.vercel.app/index.html',
-  apiUrl: 'https://primary-production-2d1ace.up.railway.app/webhook/support-chat-v3',
+  apiUrl: 'https://myspace.aiagencylondon.com/webhook/support-chat-v3',
   accentColor: '#DA6727',
   position: 'right'
 };
@@ -37,3 +37,9 @@ window.TenAlyticsSupportConfig = {
 - Updated styles, SVG controls and launcher proportions; mobile panel reserves space for the close launcher so it does not cover the composer.
 - Reduced-motion styling and keyboard focus indicators are included.
 - Standalone browser preview verified the home screen, menu, chat composer and demo message flow. Embedded/live API testing remains pending because local browser navigation was blocked by the test environment.
+
+## V3.1 interaction update
+- Preserves the uploaded default API endpoint and existing local history keys. Verify that the configured host serves the active V3.1 webhook before deployment.
+- Adds suggested questions, manual retry without a duplicate local user bubble, screenshot viewer, accessible history buttons and direct support email links.
+- Reopens the last active conversation after refresh. Clearing history requires confirmation and affects local storage only.
+- Manual retry can repeat a server request if the first response was lost; there is no automatic retry or server-side idempotency guarantee.

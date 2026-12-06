@@ -21,6 +21,8 @@
   const launcher = document.createElement('button');
   launcher.type = 'button';
   launcher.setAttribute('aria-label', 'Open 10Alytics Support');
+  launcher.setAttribute('aria-expanded', 'false');
+  launcher.setAttribute('aria-controls', 'tenalytics-support-panel');
   launcher.innerHTML = `
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M6.5 18.5 4 20l.7-3.2A7.7 7.7 0 0 1 3 12c0-4.4 4-8 9-8s9 3.6 9 8-4 8-9 8c-2 0-3.9-.6-5.5-1.5Z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
@@ -46,6 +48,7 @@
   });
 
   const panel = document.createElement('div');
+  panel.id = 'tenalytics-support-panel';
   Object.assign(panel.style, {
     position: 'fixed',
     bottom: '92px',
@@ -76,6 +79,7 @@
   let open = false;
   const setOpen = (value) => {
     open = value;
+    launcher.setAttribute('aria-expanded', String(value));
     panel.style.opacity = value ? '1' : '0';
     panel.style.visibility = value ? 'visible' : 'hidden';
     panel.style.transform = value ? 'translateY(0) scale(1)' : 'translateY(14px) scale(.97)';
