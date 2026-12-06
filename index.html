@@ -13,20 +13,20 @@
   <main class="widget-shell" id="widgetShell" aria-label="10Alytics Support">
     <header class="widget-header">
       <div class="brand-wrap">
-        <img class="brand-logo" src="./10alytics-logo.png" alt="10Alytics" />
+        <img class="brand-logo" src="./10alytics-logo.webp" alt="10Alytics" />
         <div>
           <div class="brand-title">10Alytics Support</div>
           <div class="brand-status"><span class="status-dot"></span>Online</div>
         </div>
       </div>
-      <button class="icon-btn" id="menuButton" aria-label="More options" title="More options">⋮</button>
+      <button class="icon-btn" id="menuButton" aria-label="More options" title="More options"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
     </header>
 
     <section class="screen history-screen" id="historyScreen">
       <div class="conversation-list" id="conversationList"></div>
       <div class="history-empty" id="historyEmpty">
         <div class="empty-logo-wrap">
-          <img src="./10alytics-logo.png" alt="" />
+          <img src="./10alytics-logo.webp" alt="" />
         </div>
         <h2>How can we help?</h2>
         <p>Start a conversation with the 10Alytics Support Assistant.</p>
@@ -43,29 +43,29 @@
 
     <section class="screen chat-screen hidden" id="chatScreen">
       <div class="chat-subheader">
-        <button class="back-btn" id="backButton" aria-label="Back to conversations">‹</button>
+        <button class="back-btn" id="backButton" aria-label="Back to conversations"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
         <div>
           <div class="chat-title">Support Assistant</div>
-          <div class="chat-subtitle" id="chatSubtitle">Typically replies instantly</div>
+          <div class="chat-subtitle" id="chatSubtitle">Here to help</div>
         </div>
       </div>
 
       <div class="messages" id="messages" aria-live="polite"></div>
 
       <div class="typing-row hidden" id="typingRow" aria-live="polite">
-        <img class="typing-avatar" src="./10alytics-logo.png" alt="" />
+        <img class="typing-avatar" src="./10alytics-logo.webp" alt="" />
         <div class="typing-bubble" aria-label="Assistant is typing">
           <span></span><span></span><span></span>
         </div>
       </div>
 
       <div class="escalation-banner hidden" id="escalationBanner">
-        This conversation has been passed to the support team.
+        Need further assistance? Contact help@10alytics.io.
       </div>
 
       <form class="composer" id="composer">
         <textarea id="messageInput" rows="1" maxlength="3000" placeholder="Type your message..." aria-label="Type your message"></textarea>
-        <button class="send-btn" id="sendButton" type="submit" aria-label="Send message">➤</button>
+        <button class="send-btn" id="sendButton" type="submit" aria-label="Send message"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg></button>
       </form>
     </section>
 

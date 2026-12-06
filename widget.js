@@ -2,9 +2,9 @@
   'use strict';
 
   const ORANGE = '#DA6727';
-  const STORAGE_SESSION = '10alytics_support_session';
-  const STORAGE_MESSAGES = '10alytics_support_messages_v1';
-  const STORAGE_CONVERSATIONS = '10alytics_support_conversations_v1';
+  const STORAGE_SESSION = '10alytics_support_v3_session';
+  const STORAGE_MESSAGES = '10alytics_support_v3_messages';
+  const STORAGE_CONVERSATIONS = '10alytics_support_v3_conversations';
 
   const params = new URLSearchParams(window.location.search);
   const apiUrl = params.get('api') || window.TenAlyticsWidgetConfig?.apiUrl || '';
@@ -23,25 +23,29 @@
   const escalationBanner = $('escalationBanner');
   const menuPopover = $('menuPopover');
 
-  let sessionId = localStorage.getItem(STORAGE_SESSION) || '';
+  let sessionId = readStorage(STORAGE_SESSION) || '';
   let messages = loadJSON(STORAGE_MESSAGES, []);
   let conversations = loadJSON(STORAGE_CONVERSATIONS, []);
-  let status = 'open';
+  let status = conversations.find(c => c.sessionId === sessionId)?.status || 'open';
   let sending = false;
 
+  function readStorage(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  }
+
   function loadJSON(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (_) {
-      return fallback;
-    }
+    try { return JSON.parse(readStorage(key) || 'null') ?? fallback; }
+    catch (_) { return fallback; }
   }
 
   function saveState() {
-    localStorage.setItem(STORAGE_MESSAGES, JSON.stringify(messages));
-    localStorage.setItem(STORAGE_CONVERSATIONS, JSON.stringify(conversations));
-    if (sessionId) localStorage.setItem(STORAGE_SESSION, sessionId);
+    const conv = conversations.find(c => c.sessionId === sessionId);
+    if (conv) { conv.messages = messages; conv.status = status; }
+    try {
+      localStorage.setItem(STORAGE_MESSAGES, JSON.stringify(messages));
+      localStorage.setItem(STORAGE_CONVERSATIONS, JSON.stringify(conversations));
+      if (sessionId) localStorage.setItem(STORAGE_SESSION, sessionId);
+    } catch (_) { /* storage may be blocked in an embedded iframe */ }
   }
 
   function newSessionId() {
@@ -66,9 +70,52 @@
       .replaceAll("'", '&#039;');
   }
 
-  function linkify(text = '') {
-    const safe = escapeHtml(text);
-    return safe.replace(/(https?:\/\/[^\s<]+)/g, '<a class="message-link" href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  function safeUrl(value, image = false) {
+    try {
+      const url = new URL(value);
+      if (image ? url.protocol !== 'https:' : !['https:', 'http:', 'mailto:'].includes(url.protocol)) return '';
+      return url.href;
+    } catch (_) { return ''; }
+  }
+
+  // Render a small Markdown subset using DOM nodes, never untrusted HTML.
+  function appendInline(parent, text, markdown = true) {
+    const pattern = /(\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>]+|www\.[^\s<>]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi;
+    let last = 0;
+    for (const match of text.matchAll(pattern)) {
+      parent.append(document.createTextNode(text.slice(last, match.index)));
+      const token = match[0];
+      if (markdown && token.startsWith('**')) {
+        const strong = document.createElement('strong');
+        strong.textContent = token.slice(2, -2); parent.append(strong);
+      } else {
+        const md = markdown && token.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+        const label = md ? md[1] : token.replace(/[.,;:!?]+$/, '');
+        const target = md ? md[2] : label.startsWith('www.') ? 'https://' + label : label.includes('@') && !/^https?:/i.test(label) ? 'mailto:' + label : label;
+        const href = safeUrl(target);
+        if (href) {
+          const link = document.createElement('a'); link.className = 'message-link';
+          link.href = href; link.target = '_blank'; link.rel = 'noopener noreferrer';
+          link.textContent = label; parent.append(link);
+          if (!md) parent.append(document.createTextNode(token.slice(label.length)));
+        } else parent.append(document.createTextNode(token));
+      }
+      last = match.index + token.length;
+    }
+    parent.append(document.createTextNode(text.slice(last)));
+  }
+
+  function normalizeImages(list, legacy, alt) {
+    const result = [], seen = new Set();
+    const candidates = Array.isArray(list) ? [...list] : [];
+    if (legacy) candidates.push({ url: legacy, alt });
+    for (const item of candidates) {
+      const url = safeUrl(typeof item === 'string' ? item : item?.url, true);
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      result.push({ url, alt: item?.alt || '10Alytics support guide', step: item?.step || '' });
+    }
+    return result;
   }
 
   function renderHistory() {
@@ -80,11 +127,11 @@
       const card = document.createElement('div');
       card.className = 'conversation-card';
       card.innerHTML = `
-        <img class="avatar" src="./10alytics-logo.png" alt="10Alytics" />
+        <img class="avatar" src="./10alytics-logo.webp" alt="10Alytics" />
         <div class="summary">
           <strong>Started ${escapeHtml(conv.startedLabel || '')}</strong>
           <p>${escapeHtml(conv.preview || '10Alytics Support conversation')}</p>
-          ${conv.status === 'resolved' || conv.status === 'escalated' ? `<span class="status-pill">${conv.status === 'resolved' ? 'Ended' : 'With support team'}</span>` : ''}
+          ${conv.status === 'resolved' || conv.status === 'escalated' || conv.status === 'escalation_required' ? `<span class="status-pill">${conv.status === 'resolved' ? 'Ended' : 'Support recommended'}</span>` : ''}
         </div>
         <time>${escapeHtml(conv.dateLabel || '')}</time>
       `;
@@ -106,30 +153,43 @@
     if (msg.role !== 'user') {
       const avatar = document.createElement('img');
       avatar.className = 'message-avatar';
-      avatar.src = './10alytics-logo.png';
+      avatar.src = './10alytics-logo.webp';
       avatar.alt = '10Alytics';
       row.appendChild(avatar);
     }
 
     const bubble = document.createElement('div');
     bubble.className = 'message-bubble';
-    bubble.innerHTML = `${linkify(msg.text || '')}<span class="message-time">${escapeHtml(msg.time || '')}</span>`;
+    const content = document.createElement('div');
+    content.className = 'message-content';
+    appendInline(content, String(msg.text || ''), msg.role !== 'user');
+    bubble.appendChild(content);
 
-    if (msg.image) {
-      const img = document.createElement('img');
-      img.className = 'message-image';
-      img.src = msg.image;
-      img.alt = msg.imageAlt || '10Alytics support guide';
-      img.loading = 'lazy';
-      bubble.insertBefore(img, bubble.querySelector('.message-time'));
+    for (const item of normalizeImages(msg.images, msg.image, msg.imageAlt)) {
+      const figure = document.createElement('figure'); figure.className = 'support-figure';
+      const link = document.createElement('a'); link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      const img = document.createElement('img'); img.className = 'message-image';
+      img.src = item.url; img.alt = item.alt; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      link.appendChild(img); figure.appendChild(link);
+      const caption = document.createElement('figcaption');
+      caption.textContent = item.step || item.alt; figure.appendChild(caption);
+      img.addEventListener('error', () => { img.hidden = true; link.textContent = 'Open support screenshot'; });
+      bubble.appendChild(figure);
     }
+    const source = safeUrl(msg.sourceUrl);
+    if (source) {
+      const link = document.createElement('a'); link.className = 'message-link source-link';
+      link.href = source; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'View official support article';
+      bubble.appendChild(link);
+    }
+    const time = document.createElement('span'); time.className = 'message-time'; time.textContent = msg.time || ''; bubble.appendChild(time);
 
     row.appendChild(bubble);
     messagesEl.appendChild(row);
   }
 
-  function addMessage(role, text, image = '', imageAlt = '') {
-    const msg = { role, text, image, imageAlt, time: formatTime(), createdAt: Date.now() };
+  function addMessage(role, text, image = '', imageAlt = '', images = [], sourceUrl = '') {
+    const msg = { role, text, image, imageAlt, images, sourceUrl, time: formatTime(), createdAt: Date.now() };
     messages.push(msg);
     appendMessageNode(msg);
     updateConversationPreview(text, role);
@@ -159,21 +219,24 @@
   }
 
   function openConversation(id) {
-    if (id !== sessionId) {
-      // The current lightweight package persists one active transcript locally.
-      // Server-backed history can be loaded here later if needed.
-      sessionId = id;
-      localStorage.setItem(STORAGE_SESSION, id);
-    }
+    if (sending) return;
+    saveState();
+    const conv = conversations.find(c => c.sessionId === id);
+    if (!conv) return;
+    sessionId = id;
+    messages = Array.isArray(conv.messages) ? conv.messages : [];
+    status = conv.status || 'open';
+    saveState();
     showChat();
     renderMessages();
   }
 
   function startNewConversation() {
+    if (sending) return;
+    saveState();
     sessionId = newSessionId();
     messages = [];
     status = 'open';
-    localStorage.setItem(STORAGE_SESSION, sessionId);
     saveState();
     showChat();
     renderMessages();
@@ -182,6 +245,7 @@
   }
 
   function showHistory() {
+    if (sending) return;
     chatScreen.classList.add('hidden');
     historyScreen.classList.remove('hidden');
     renderHistory();
@@ -194,19 +258,18 @@
   }
 
   function applyStatus() {
-    const escalated = status === 'escalated';
-    escalationBanner.classList.toggle('hidden', !escalated);
-    input.disabled = escalated;
-    sendButton.disabled = escalated;
-    input.placeholder = escalated ? 'Waiting for support team...' : 'Type your message...';
+    const referred = ['escalated', 'escalation_required'].includes(status);
+    escalationBanner.classList.toggle('hidden', !referred);
+    input.disabled = sending;
+    sendButton.disabled = sending;
+    input.placeholder = 'Type your message...';
   }
 
   function setSending(value) {
     sending = value;
     typingRow.classList.toggle('hidden', !value);
-    sendButton.disabled = value || status === 'escalated';
-    input.disabled = value || status === 'escalated';
-    if (!value && status !== 'escalated') input.focus();
+    applyStatus();
+    if (!value) input.focus();
     scrollToBottom();
   }
 
@@ -222,29 +285,18 @@
   }
 
   function normalizeResponse(data) {
-    if (typeof data === 'string') return { message: data, image: '', status: 'open' };
-    if (Array.isArray(data)) data = data[0] || {};
-    data = data || {};
-
+    if (Array.isArray(data)) data = data[0];
+    if (typeof data === 'string' && data.trim()) return { message: data, images: [], status: 'open' };
+    if (!data || typeof data !== 'object') throw new Error('Invalid support response');
+    const body = data.response && typeof data.response === 'object' ? data.response : data;
+    const message = body.message ?? body.assistant_response ?? body.text ?? body.output ?? body.response;
+    if (typeof message !== 'string' || !message.trim() || body.status === 'error') throw new Error('Invalid support response');
     return {
-      message:
-        data.message ??
-        data.assistant_response ??
-        data.response ??
-        data.text ??
-        data.output ??
-        'Thanks. I received your message.',
-      image:
-        data.image ??
-        data.image_url ??
-        data.selected_image?.url ??
-        '',
-      imageAlt:
-        data.image_alt ??
-        data.selected_image?.alt ??
-        '',
-      status: data.status ?? 'open',
-      sessionId: data.sessionId ?? data.session_id ?? sessionId
+      message,
+      images: normalizeImages(body.images, body.image ?? body.image_url ?? body.selected_image?.url, body.image_alt ?? body.selected_image?.alt),
+      sourceUrl: body.source_url || '',
+      status: body.status || 'open',
+      sessionId: body.sessionId ?? data.sessionId ?? body.session_id ?? sessionId
     };
   }
 
@@ -259,7 +311,11 @@
       };
     }
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    try {
     const response = await fetch(apiUrl, {
+      signal: controller.signal,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -281,12 +337,14 @@
       throw new Error(detail);
     }
 
+    if (typeof payload === 'string') throw new Error('Expected JSON response');
     return normalizeResponse(payload);
+    } finally { clearTimeout(timer); }
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (sending || status === 'escalated') return;
+    if (sending) return;
     const text = input.value.trim();
     if (!text) return;
 
@@ -298,12 +356,9 @@
 
     try {
       const result = await sendToApi(text);
-      if (result.sessionId) {
-        sessionId = result.sessionId;
-        localStorage.setItem(STORAGE_SESSION, sessionId);
-      }
-      status = result.status || status || 'open';
-      addMessage('assistant', result.message, result.image, result.imageAlt);
+      if (result.sessionId && result.sessionId !== sessionId) throw new Error('Unexpected session ID');
+      status = result.status || 'open';
+      addMessage('assistant', result.message, '', '', result.images || [], result.sourceUrl || '');
       updateCurrentConversationStatus();
     } catch (error) {
       addMessage('assistant', 'I couldn’t connect to support just now. Please try again in a moment.');
@@ -324,13 +379,14 @@
   }
 
   function clearHistory() {
+    if (sending) return;
     sessionId = '';
     messages = [];
     conversations = [];
     status = 'open';
-    localStorage.removeItem(STORAGE_SESSION);
-    localStorage.removeItem(STORAGE_MESSAGES);
-    localStorage.removeItem(STORAGE_CONVERSATIONS);
+    try {
+      [STORAGE_SESSION, STORAGE_MESSAGES, STORAGE_CONVERSATIONS].forEach(key => localStorage.removeItem(key));
+    } catch (_) {}
     menuPopover.classList.add('hidden');
     showHistory();
   }
@@ -360,6 +416,7 @@
 
   // Parent page can open/start the widget through postMessage.
   window.addEventListener('message', (event) => {
+    if (window.parent === window || event.source !== window.parent) return;
     if (event.data?.type === '10A_WIDGET_NEW_CONVERSATION') startNewConversation();
     if (event.data?.type === '10A_WIDGET_SHOW_HISTORY') showHistory();
   });

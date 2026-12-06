@@ -31,12 +31,13 @@
     position: 'fixed',
     bottom: '22px',
     [position === 'left' ? 'left' : 'right']: '22px',
-    width: '58px',
-    height: '58px',
+    width: '62px',
+    height: '62px',
     borderRadius: '50%',
-    border: 'none',
     background: accent,
-    boxShadow: '0 12px 30px rgba(0,0,0,.24)',
+    border: '1px solid rgba(255,255,255,.35)',
+    transition: 'transform .2s ease, box-shadow .2s ease',
+    boxShadow: '0 10px 28px rgba(171,71,20,.30), inset 0 1px 1px rgba(255,255,255,.30)',
     display: 'grid',
     placeItems: 'center',
     cursor: 'pointer',
@@ -49,18 +50,18 @@
     position: 'fixed',
     bottom: '92px',
     [position === 'left' ? 'left' : 'right']: '20px',
-    width: 'min(380px, calc(100vw - 24px))',
-    height: 'min(640px, calc(100dvh - 120px))',
-    borderRadius: '18px',
+    width: 'min(410px, calc(100vw - 24px))',
+    height: 'min(680px, calc(100dvh - 120px))',
+    borderRadius: '24px',
     overflow: 'hidden',
     background: '#fff',
-    boxShadow: '0 22px 60px rgba(18,24,40,.26)',
+    boxShadow: '0 24px 70px rgba(37,24,16,.20), 0 4px 16px rgba(37,24,16,.08)',
     zIndex: String(zIndex),
     opacity: '0',
     visibility: 'hidden',
-    transform: 'translateY(12px) scale(.985)',
+    transform: 'translateY(14px) scale(.97)',
     transformOrigin: position === 'left' ? 'bottom left' : 'bottom right',
-    transition: 'opacity .18s ease, transform .18s ease, visibility .18s ease'
+    transition: 'opacity .24s ease, transform .28s cubic-bezier(.2,.8,.2,1), visibility .24s ease'
   });
 
   const iframe = document.createElement('iframe');
@@ -77,7 +78,7 @@
     open = value;
     panel.style.opacity = value ? '1' : '0';
     panel.style.visibility = value ? 'visible' : 'hidden';
-    panel.style.transform = value ? 'translateY(0) scale(1)' : 'translateY(12px) scale(.985)';
+    panel.style.transform = value ? 'translateY(0) scale(1)' : 'translateY(14px) scale(.97)';
     launcher.setAttribute('aria-label', value ? 'Close 10Alytics Support' : 'Open 10Alytics Support');
     launcher.innerHTML = value
       ? '<span style="font-size:28px;line-height:1;color:white;transform:translateY(-1px)">×</span>'
@@ -85,24 +86,27 @@
   };
 
   launcher.addEventListener('click', () => setOpen(!open));
+  launcher.addEventListener('pointerenter', () => { if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) launcher.style.transform = 'translateY(-3px)'; });
+  launcher.addEventListener('pointerleave', () => { launcher.style.transform = ''; });
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { panel.style.transition = 'none'; launcher.style.transition = 'none'; }
 
   const mobileQuery = window.matchMedia('(max-width: 520px)');
   const applyMobile = () => {
     if (mobileQuery.matches) {
       Object.assign(panel.style, {
-        top: '0', right: '0', bottom: '0', left: '0',
-        width: '100vw', height: '100dvh', borderRadius: '0'
+        top: '0', right: '0', bottom: '84px', left: '0',
+        width: '100vw', height: 'calc(100dvh - 84px)', borderRadius: '0 0 20px 20px'
       });
-      launcher.style.bottom = '18px';
+      launcher.style.bottom = '24px';
       launcher[position === 'left' ? 'left' : 'right'] = '18px';
     } else {
       panel.style.top = 'auto';
       panel.style.left = position === 'left' ? '20px' : 'auto';
       panel.style.right = position === 'left' ? 'auto' : '20px';
       panel.style.bottom = '92px';
-      panel.style.width = 'min(380px, calc(100vw - 24px))';
-      panel.style.height = 'min(640px, calc(100dvh - 120px))';
-      panel.style.borderRadius = '18px';
+      panel.style.width = 'min(410px, calc(100vw - 24px))';
+      panel.style.height = 'min(680px, calc(100dvh - 120px))';
+      panel.style.borderRadius = '24px';
     }
   };
   mobileQuery.addEventListener?.('change', applyMobile);
@@ -118,7 +122,7 @@
     toggle: () => setOpen(!open),
     newConversation: () => {
       setOpen(true);
-      iframe.contentWindow?.postMessage({ type: '10A_WIDGET_NEW_CONVERSATION' }, '*');
+      iframe.contentWindow?.postMessage({ type: '10A_WIDGET_NEW_CONVERSATION' }, src.origin);
     }
   };
 })();
