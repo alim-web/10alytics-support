@@ -8,7 +8,7 @@
 
   const params = new URLSearchParams(window.location.search);
   const apiUrl = params.get('api') || window.TenAlyticsWidgetConfig?.apiUrl || 'https://myspace.aiagencylondon.com/webhook/support-chat-v3';
-  const welcomeMessage = params.get('welcome') || 'Hi 👋 Welcome to 10Alytics Support. How can I help you today?';
+  const welcomeMessage = params.get('welcome') || 'Hi 👋 Welcome to the 10Alytics Help Centre. Browse a support topic below or ask me your own question.';
 
   const $ = (id) => document.getElementById(id);
   const historyScreen = $('historyScreen');
@@ -151,7 +151,7 @@
   }
 
   function updateQuickQuestions() {
-    quickQuestions.classList.toggle('hidden', sending || messages.some(m => m.role === 'user'));
+    quickQuestions.querySelectorAll('button[data-question]').forEach(button => { button.disabled = sending; });
   }
 
   function appendMessageNode(msg) {
@@ -258,22 +258,25 @@
     sessionId = id;
     messages = Array.isArray(conv.messages) ? conv.messages : [];
     status = conv.status || 'open';
+    quickQuestions.open = !messages.some(m => m.role === 'user');
     saveState();
     showChat();
     renderMessages();
   }
 
-  function startNewConversation() {
+  function startNewConversation(focus = true) {
     if (sending) return;
     saveState();
     sessionId = newSessionId();
     messages = [];
     status = 'open';
+    quickQuestions.open = true;
+    quickQuestions.querySelectorAll('.faq-topic').forEach(topic => { topic.open = false; });
     saveState();
     showChat();
     renderMessages();
     addMessage('assistant', welcomeMessage);
-    if (!window.matchMedia('(max-width: 520px)').matches) setTimeout(() => input.focus(), 120);
+    if (focus && !window.matchMedia('(max-width: 520px)').matches) setTimeout(() => input.focus(), 120);
   }
 
   function showHistory() {
@@ -298,7 +301,7 @@
     $('backButton').disabled = sending;
     $('menuNewConversation').disabled = sending;
     $('menuClearHistory').disabled = sending;
-    input.placeholder = 'Type your message...';
+    input.placeholder = 'Ask your own question...';
   }
 
   function setSending(value) {
@@ -396,6 +399,7 @@
     if (!sessionId) sessionId = newSessionId();
     input.value = '';
     autosize();
+    quickQuestions.open = false;
     if (!retry) addMessage('user', text);
     setSending(true);
 
@@ -455,7 +459,12 @@
   $('menuButton').addEventListener('click', () => setMenu(menuPopover.classList.contains('hidden')));
   quickQuestions.addEventListener('click', event => {
     const button = event.target.closest('button[data-question]');
-    if (button) submitText(button.dataset.question);
+    if (button && !sending) submitText(button.dataset.question);
+  });
+  quickQuestions.querySelectorAll('.faq-topic').forEach(topic => {
+    topic.addEventListener('toggle', () => {
+      if (topic.open) quickQuestions.querySelectorAll('.faq-topic').forEach(other => { if (other !== topic) other.open = false; });
+    });
   });
   $('closeViewer').addEventListener('click', () => viewer.close());
   viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
@@ -482,9 +491,10 @@
   document.documentElement.style.setProperty('--orange', ORANGE);
   renderHistory();
   if (sessionId && messages.length) {
+    quickQuestions.open = !messages.some(m => m.role === 'user');
     showChat();
     renderMessages();
   } else {
-    showHistory();
+    startNewConversation(false);
   }
 })();

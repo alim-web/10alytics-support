@@ -71,7 +71,7 @@
   const src = new URL(widgetUrl, window.location.href);
   if (apiUrl) src.searchParams.set('api', apiUrl);
   iframe.src = src.href;
-  iframe.title = '10Alytics Support';
+  iframe.title = '10Alytics Help Centre';
   iframe.setAttribute('allow', 'clipboard-write');
   Object.assign(iframe.style, { width: '100%', height: '100%', border: '0', display: 'block', background: '#fff' });
   panel.appendChild(iframe);
@@ -90,6 +90,9 @@
   };
 
   launcher.addEventListener('click', () => setOpen(!open));
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('[data-tenalytics-support-open]')) { event.preventDefault(); setOpen(true); }
+  });
   launcher.addEventListener('pointerenter', () => { if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) launcher.style.transform = 'translateY(-3px)'; });
   launcher.addEventListener('pointerleave', () => { launcher.style.transform = ''; });
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { panel.style.transition = 'none'; launcher.style.transition = 'none'; }

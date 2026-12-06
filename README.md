@@ -1,45 +1,61 @@
-# 10Alytics Support Widget — V3.1
+# 10Alytics Help Centre — V3.2
 
-Static frontend, no build or dependencies required. Preserve the existing Vercel production deployment while testing this package on a GitHub branch (for example `supportbot-v3`).
+Engineering handover | Static frontend; no build step, dependencies or backend changes.
 
-## Deploy and test
-1. Activate/publish Supportbot V3 on the public n8n instance. A local Postman test does not establish that the Railway deployment has V3 installed.
-2. Replace the existing frontend files on the test branch with the files in this package. Ensure the main page is named `index.html`. The package references `10alytics-logo.webp` throughout.
-3. Open the Vercel preview deployment's `/demo.html`. Its endpoint is configured as `https://myspace.aiagencylondon.com/webhook/support-chat-v3`, preserved from the uploaded frontend. Change it if V3 is hosted elsewhere.
-4. If embedding on a separate website, update the host page's `window.TenAlyticsSupportConfig.apiUrl` or script `data-api-url` to the actual public V3 production webhook, and point `widgetUrl` at the preview frontend's `index.html` for testing. The loader intentionally honors the supplied configuration rather than silently overriding V2 integrations.
-5. Allow the Vercel widget origin in the n8n webhook/proxy CORS configuration. Verify OPTIONS/preflight and POST work in the browser. Do not put API secrets in the static frontend.
-6. Test greetings, email change (relevant images), reset link inbox, clarification followed by `I want to change it`, old-email access follow-up, support referral, HTTP/network failures, reopening separate conversations and mobile layout.
-7. After acceptance, merge the test branch and update the live embed config to V3. Keep V2 available for rollback.
+## Embed on the existing website
 
-Example embed (replace the frontend host):
+Deploy these files to the existing Vercel project. Test a preview branch before merging. Add this single script before the closing `</body>` on the landing page or shared layout:
+
+```html
+<script src="https://10alyticssupport.vercel.app/widget-loader.js"
+        data-api-url="https://myspace.aiagencylondon.com/webhook/support-chat-v3"
+        defer></script>
+```
+
+The script infers the widget URL from its own location, creates a floating launcher and isolates the interface inside an iframe. Add it once per page. For a preview, replace the script host with the preview deployment URL.
+
+To connect an existing landing-page Help or Support button to the widget, add the following attribute (the launcher remains available):
+
+```html
+<button type="button" data-tenalytics-support-open>Get support</button>
+```
+
+An existing JS handler can instead call `window.TenAlyticsSupportWidget.open()` after the loader has loaded. Other methods: `close()`, `toggle()`, `newConversation()` (after iframe load).
+
+Optional configuration (before the loader):
+
 ```html
 <script>
 window.TenAlyticsSupportConfig = {
-  widgetUrl: 'https://YOUR-VERCEL-PROJECT.vercel.app/index.html',
+  widgetUrl: 'https://10alyticssupport.vercel.app/index.html',
   apiUrl: 'https://myspace.aiagencylondon.com/webhook/support-chat-v3',
   accentColor: '#DA6727',
   position: 'right'
 };
 </script>
-<script src="https://YOUR-VERCEL-PROJECT.vercel.app/widget-loader.js"></script>
+<script src="https://10alyticssupport.vercel.app/widget-loader.js" defer></script>
 ```
 
-## Notes
-- Supports V3 `images[]`, legacy single image, clickable images and official source links. Images are grouped below the response with step captions; no inline step placement is attempted.
-- Basic formatting: bold, HTTP(S)/www/email links, Markdown links and preserved numbered lines. Not a full Markdown renderer; untrusted message HTML is displayed as text.
-- V3 has its own local storage keys. Old V2 history is left untouched, not migrated. Clearing V3 local history does not delete server-side session data. Browser storage may be unavailable in some embedded contexts.
-- Human referral is not a ticket or live-agent transfer. The composer remains usable.
-- Requests have a 45-second browser timeout. No automatic retries (to avoid duplicate processing).
-- JS syntax checks passed; live browser and API integration still require verification. Before production, review public webhook rate limiting, session isolation, logging/retention and safe handling of user-submitted personal information.
+## FAQ and chat
 
-## Premium UI refresh
-- Existing visible wording, backend URL, conversation logic and logo are unchanged from the previous V3 package.
-- Updated styles, SVG controls and launcher proportions; mobile panel reserves space for the close launcher so it does not cover the composer.
-- Reduced-motion styling and keyboard focus indicators are included.
-- Standalone browser preview verified the home screen, menu, chat composer and demo message flow. Embedded/live API testing remains pending because local browser navigation was blocked by the test environment.
+Four expandable categories contain 14 curated questions. Selecting a question submits it through the same chat API, preserving follow-up context. The catalogue collapses after sending and can be reopened throughout the conversation. The free-text composer remains available except while a request is processing. The questions are editable in `index.html`: keep each button's `data-question` and visible label aligned. Update the catalogue when verified knowledge changes. Questions are not hardcoded answers; Gemini quota still applies to knowledge-based replies. Human support is a mailto referral, not a live-agent transfer.
 
-## V3.1 interaction update
-- Preserves the uploaded default API endpoint and existing local history keys. Verify that the configured host serves the active V3.1 webhook before deployment.
-- Adds suggested questions, manual retry without a duplicate local user bubble, screenshot viewer, accessible history buttons and direct support email links.
-- Reopens the last active conversation after refresh. Clearing history requires confirmation and affects local storage only.
-- Manual retry can repeat a server request if the first response was lost; there is no automatic retry or server-side idempotency guarantee.
+## Deployment checks
+
+- Confirm the public n8n V3.1 workflow is active at `/webhook/support-chat-v3` on the configured host and Gemini has available quota. No changes to the n8n workflow are included.
+- Allow the Vercel origin in webhook CORS (preview origin for preview tests); allow POST, OPTIONS and Content-Type. If the website uses CSP, permit the Vercel host in script-src and frame-src and the loader's inline style usage according to your policy. Ensure the widget's own CSP/frame-ancestors allows the landing-page origin and connect-src permits the API. Do not weaken security policies globally. No API secrets belong in frontend code.
+- Open `/demo.html` on the preview. Check launcher and existing-page button; select a FAQ, ask a follow-up, verify screenshots and source links, try a human referral, refresh, then test mobile. Verify responses against real backend before release.
+- Merge only after acceptance; rollback by reverting the frontend commit.
+
+## Files
+
+- `index.html` — Help Centre and FAQ catalogue
+- `widget.css` — layout and branding
+- `widget.js` — chat, session history, screenshots and retry
+- `widget-loader.js` — embed script and host-page button integration
+- `demo.html` — integration example
+- `10alytics-logo.webp`, `10alytics-logo.png` — original assets
+
+## Operational notes
+
+Existing V3 local storage keys are preserved. Clearing local history does not delete server-side sessions; embedded storage can be partitioned or unavailable depending on browser. Requests time out after 45 seconds. Manual retry can repeat a server request if the original response was lost; no automatic retries. Review rate limiting, session isolation and retention before public rollout. The configured API endpoint is preserved from V3.1; confirm ownership and availability before deploying.

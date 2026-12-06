@@ -261,3 +261,28 @@ button:focus-visible,a:focus-visible { outline:2px solid #da6727; outline-offset
 .viewer-toolbar button { width:36px;height:36px;border:1px solid #eee7e1;border-radius:9px;background:#fff;font-size:24px;cursor:pointer; }
 .image-viewer img { display:block; width:100%; height:auto; }
 @media(max-width:520px) { .composer textarea { font-size:16px; } }
+
+/* V3.2 Help Centre: compact, persistent FAQ catalogue */
+.widget-shell { min-height:0; }
+.faq-catalogue { flex:0 1 auto; min-height:0; max-height:45%; overflow:auto; background:#fffdfa; border-top:1px solid #eee4db; padding:0 14px; scrollbar-width:thin; }
+.faq-catalogue summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; }
+.faq-catalogue summary::-webkit-details-marker { display:none; }
+.faq-catalogue > summary { padding:12px 0; }
+.faq-heading { font-size:13px; font-weight:700; color:#362820; }
+.faq-heading small { display:block; font-size:11px; font-weight:400; color:#73665e; margin-top:3px; }
+.faq-chevron { width:8px; height:8px; border:solid #a94517; border-width:0 2px 2px 0; transform:rotate(45deg); flex:none; margin-right:5px; }
+.faq-catalogue[open] > summary .faq-chevron,.faq-topic[open] > summary .faq-chevron { transform:rotate(225deg); }
+.faq-content { display:grid; gap:6px; padding-bottom:10px; }
+.faq-topic { border:1px solid #eaded4; border-radius:10px; background:white; }
+.faq-topic > summary { font-size:12px; font-weight:600; padding:11px 12px; color:#3b302b; }
+.faq-topic[open] > summary { background:#fff3e9; border-radius:9px 9px 0 0; }
+.faq-list button { display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; width:100%; border:0; border-top:1px solid #f1e9e2; background:white; padding:11px 12px; color:#51433b; font-size:12px; cursor:pointer; line-height:1.4; }
+.faq-list button:hover { background:#fff7f0; color:#a94517; }
+.faq-list button:disabled { opacity:.5; cursor:not-allowed; }
+.faq-list button span { color:#a94517; font-size:18px; line-height:1; }
+.faq-list button:last-child { border-radius:0 0 9px 9px; }
+.faq-catalogue summary:focus-visible { outline:2px solid #da6727; outline-offset:-2px; border-radius:5px; }
+.chat-footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px; padding:0 15px 10px; font-size:10px; color:#73665e; background:#fffdfa; }
+.chat-footer a { color:#a94517; font-weight:600; text-underline-offset:2px; }
+.messages { min-height:48px; }
+@media(max-height:500px) { .faq-catalogue { max-height:38%; } .chat-subheader { height:42px; min-height:42px; } .widget-header { height:56px; min-height:56px; } .composer { padding-top:6px; padding-bottom:6px; } }

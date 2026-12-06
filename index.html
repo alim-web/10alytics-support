@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>10Alytics Support</title>
+  <title>10Alytics Help Centre</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./widget.css" />
 </head>
 <body>
-  <main class="widget-shell" id="widgetShell" aria-label="10Alytics Support">
+  <main class="widget-shell" id="widgetShell" aria-label="10Alytics Help Centre">
     <header class="widget-header">
       <div class="brand-wrap">
         <img class="brand-logo" src="./10alytics-logo.webp" alt="10Alytics" />
         <div>
-          <div class="brand-title">10Alytics Support</div>
-          <div class="brand-status"><span class="status-dot"></span>AI Support Assistant</div>
+          <div class="brand-title">10Alytics Help Centre</div>
+          <div class="brand-status"><span class="status-dot"></span>AI-powered support</div>
         </div>
       </div>
       <button class="icon-btn" id="menuButton" aria-expanded="false" aria-controls="menuPopover" aria-label="More options" title="More options"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
@@ -51,14 +51,41 @@
       </div>
 
       <div class="messages" id="messages" role="log" aria-live="polite"></div>
-      <div class="quick-questions hidden" id="quickQuestions" aria-label="Suggested questions">
-        <span>Popular questions</span>
-        <button type="button" data-question="How do I reset my password?">Reset my password</button>
-        <button type="button" data-question="How do I change my registered email?">Change my email</button>
-        <button type="button" data-question="How do I change my class time?">Change my class time</button>
-        <button type="button" data-question="How much do I still owe?">Check my balance</button>
-      </div>
-
+      <details class="faq-catalogue" id="quickQuestions" open>
+        <summary><span class="faq-heading">Browse support questions<small>Choose a topic or ask us below</small></span><span class="faq-chevron" aria-hidden="true"></span></summary>
+        <div class="faq-content" id="faqContent">
+          <details class="faq-topic"><summary>Account &amp; Login<span class="faq-chevron" aria-hidden="true"></span></summary>
+            <div class="faq-list">
+              <button type="button" data-question="How do I reset my password?">How do I reset my password?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="How long does my password reset link last?">How long does my password reset link last?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="How do I change my registered email?">How do I change my registered email?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="What if I cannot access my old email?">What if I cannot access my old email?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="Why am I not receiving my OTP?">Why am I not receiving my OTP?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="How do I update my profile?">How do I update my profile?<span aria-hidden="true">›</span></button>
+            </div>
+          </details>
+          <details class="faq-topic"><summary>Payments &amp; Billing<span class="faq-chevron" aria-hidden="true"></span></summary>
+            <div class="faq-list">
+              <button type="button" data-question="How much do I still owe?">How much do I still owe?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="How do I change my next payment date during enrolment?">How do I change my next payment date during enrolment?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="Can you confirm my payment?">Can you confirm my payment?<span aria-hidden="true">›</span></button>
+            </div>
+          </details>
+          <details class="faq-topic"><summary>Classes &amp; Learning<span class="faq-chevron" aria-hidden="true"></span></summary>
+            <div class="faq-list">
+              <button type="button" data-question="How do I change my class time?">How do I change my class time?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="How do I switch classrooms?">How do I switch classrooms?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="How do I defer my programme?">How do I defer my programme?<span aria-hidden="true">›</span></button>
+            </div>
+          </details>
+          <details class="faq-topic"><summary>Enrolment &amp; Career Guidance<span class="faq-chevron" aria-hidden="true"></span></summary>
+            <div class="faq-list">
+              <button type="button" data-question="How do I enrol for a programme?">How do I enrol for a programme?<span aria-hidden="true">›</span></button>
+              <button type="button" data-question="How do I choose a programme?">How do I choose a programme?<span aria-hidden="true">›</span></button>
+            </div>
+          </details>
+        </div>
+      </details>
       <div class="typing-row hidden" id="typingRow" aria-live="polite">
         <img class="typing-avatar" src="./10alytics-logo.webp" alt="" />
         <div class="typing-bubble" aria-label="Assistant is typing">
@@ -71,9 +98,10 @@
       </div>
 
       <form class="composer" id="composer">
-        <textarea id="messageInput" rows="1" maxlength="3000" placeholder="Type your message..." aria-label="Type your message"></textarea>
+        <textarea id="messageInput" rows="1" maxlength="3000" placeholder="Ask your own question..." aria-label="Type your message"></textarea>
         <button class="send-btn" id="sendButton" type="submit" aria-label="Send message"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg></button>
       </form>
+      <div class="chat-footer"><a href="mailto:help@10alytics.io">Contact human support</a><span>Powered by 10Alytics</span></div>
     </section>
 
     <div class="menu-popover hidden" id="menuPopover">
