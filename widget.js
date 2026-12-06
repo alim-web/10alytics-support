@@ -7,7 +7,7 @@
   const STORAGE_CONVERSATIONS = '10alytics_support_v3_conversations';
 
   const params = new URLSearchParams(window.location.search);
-  const apiUrl = params.get('api') || window.TenAlyticsWidgetConfig?.apiUrl || 'https://primary-production-2d1ace.up.railway.app/webhook/support-chat-v3';
+  const apiUrl = params.get('api') || window.TenAlyticsWidgetConfig?.apiUrl || 'https://myspace.aiagencylondon.com/webhook/support-chat-v3';
   const welcomeMessage = params.get('welcome') || 'Hi 👋 Welcome to 10Alytics Support. How can I help you today?';
 
   const $ = (id) => document.getElementById(id);
